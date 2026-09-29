@@ -8,6 +8,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private Collider2D feetCol;
     [SerializeField] private Collider2D bodyCol;
     [SerializeField] private PlayerMovementStats moveStats;
+    private Animator anim;
 
     //current velocity of player
     private Vector2 moveVelocity;
@@ -45,6 +46,7 @@ public class PlayerController : MonoBehaviour
     {
         inputHandler = GetComponent<InputHandler>();
         rb = GetComponent<Rigidbody2D>();
+        anim = GetComponent<Animator>();
     }
 
     private void Update()
@@ -93,6 +95,8 @@ public class PlayerController : MonoBehaviour
             {
                 InitiateJump(1, true);
             }
+
+            anim.SetBool("isJumping", false);
         }
         else
         {
@@ -178,6 +182,7 @@ public class PlayerController : MonoBehaviour
     private void HandleMovement()
     {
         bool isMoving = inputHandler.movement.x != 0; //only checking left/right movement
+        anim.SetBool("isMoving", isMoving);
         bool movingRight = inputHandler.movement.x > 0;
         bool stopMovement = false;
         if (isWallSliding)
@@ -264,6 +269,7 @@ public class PlayerController : MonoBehaviour
             else if (!isGrounded && (isWallSliding || wallJumpCoyoteTimer > 0f))
             {
                 InitiateWallJump();
+                inputHandler.jumpWasPressed = false;
             }
 
             //double jump
@@ -328,6 +334,7 @@ public class PlayerController : MonoBehaviour
     //applying the actual jump velocity 
     private void InitiateJump(int numJumps, bool isBufferedJump)
     {
+        anim.SetBool("isJumping", true);
         if (!isJumping)
         {
             isJumping = true;
@@ -339,10 +346,12 @@ public class PlayerController : MonoBehaviour
 
     private void InitiateWallJump()
     {
+        anim.SetBool("isJumping", true);
         isJumping = true;
         isWallSliding = false;
         isTouchingWall = false;
         wallJumpCoyoteTimer = 0f;
+        jumpBufferTimer = 0f;
 
         verticalVelocity = moveStats.wallJumpVelocity;
 
