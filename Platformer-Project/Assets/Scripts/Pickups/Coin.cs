@@ -3,12 +3,18 @@ using UnityEngine;
 public class Coin : MonoBehaviour
 {
     [SerializeField] private float value;
+    CoinManager coinManager;
+
+    private void Awake()
+    {
+        coinManager = FindAnyObjectByType<CoinManager>();
+    }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (collision.collider.tag == "Player")
         {
-            Debug.Log("Adding coin to player");
+            coinManager.AddCoin();
             Destroy(gameObject);
         }
     }
