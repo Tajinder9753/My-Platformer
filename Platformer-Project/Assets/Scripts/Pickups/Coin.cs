@@ -18,4 +18,10 @@ public class Coin : MonoBehaviour
             Destroy(gameObject);
         }
     }
+
+    //increase value of coin if from a chest
+    public void IsChestCoin()
+    {
+        value += 5;
+    }
 }

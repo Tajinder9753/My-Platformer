@@ -15,6 +15,9 @@ MonoBehaviour:
   groundLayer:
     serializedVersion: 2
     m_Bits: 128
+  chestLayer:
+    serializedVersion: 2
+    m_Bits: 256
   moveSpeed: 12
   groundAcceleration: 3.5
   groundDeceleration: 5.1

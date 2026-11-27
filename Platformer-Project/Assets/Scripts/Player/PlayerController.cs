@@ -41,6 +41,11 @@ public class PlayerController : MonoBehaviour
     private float gravityMultiplier;
     private float wallJumpCoyoteTimer = 0f;
 
+    //wind
+    private bool inWind = false;
+    private float windTargetVelocity;
+    private float windAcceleration;
+
 
     private void Awake()
     {
@@ -70,6 +75,7 @@ public class PlayerController : MonoBehaviour
         IsGrounded();
         BumpedHead();
         TouchingWall();
+        InChestRange();
     }
 
     //checks if the player is grounded by performing a boxcast downwards from the feet collider 
@@ -172,6 +178,28 @@ public class PlayerController : MonoBehaviour
         if (wasSlidingLastFrame && !isWallSliding && !isGrounded)
         {
             wallJumpCoyoteTimer = moveStats.wallJumpCoyoteTime;
+        }
+    }
+
+    private void InChestRange()
+    {
+        float originEndPoint = 0f;
+        originEndPoint = isFacingRight ? bodyCol.bounds.max.x : bodyCol.bounds.min.x;
+        float adjustedHeight = bodyCol.bounds.size.y * moveStats.wallDetectionRayHeightMultiplier;
+        Vector2 boxCastOrigin = new Vector2(originEndPoint, bodyCol.bounds.center.y);
+        Vector2 boxCastSize = new Vector2(moveStats.wallDetectionRayLength, adjustedHeight);
+        RaycastHit2D chestHit = Physics2D.BoxCast(boxCastOrigin, boxCastSize, 0f, transform.right, moveStats.wallDetectionRayLength, moveStats.chestLayer);
+        if (chestHit.collider != null)
+        {
+            if (inputHandler.interactWasPressed)
+            {
+                Chest chest = chestHit.collider.GetComponent<Chest>();
+                if (chest != null)
+                {
+                    chest.OpenChest();
+                    inputHandler.interactWasPressed = false;
+                }
+            }
         }
     }
 
@@ -294,32 +322,39 @@ public class PlayerController : MonoBehaviour
 
     private void HandleJumping()
     {
-
         if (!isGrounded)
         {
-            //fall faster if fast falling or released jump button early
-            if (isFastFalling || jumpReleasedEarly)
+            if (inWind && !isWallSliding)
             {
-                gravityMultiplier = moveStats.gravityOnReleaseMultiplier;
+                //wind replaces gravity: ease toward the target speed
+                verticalVelocity = Mathf.MoveTowards(verticalVelocity, windTargetVelocity, windAcceleration * Time.fixedDeltaTime);
             }
             else
             {
-                gravityMultiplier = 1f;
-            }
+                //fall faster if fast falling or released jump button early
+                gravityMultiplier = (isFastFalling || jumpReleasedEarly) ? moveStats.gravityOnReleaseMultiplier : 1f;
 
-            bool inCoyoteBuffer = wallJumpCoyoteTimer > 0f;
+                bool inCoyoteBuffer = wallJumpCoyoteTimer > 0f;
 
-            if (isWallSliding || inCoyoteBuffer)
-            {
-                gravityMultiplier = moveStats.wallSlideGravityMultiplier;
-                verticalVelocity = moveStats.gravity * gravityMultiplier * Time.fixedDeltaTime;
-            }
-            else
-            {
-                verticalVelocity += moveStats.gravity * gravityMultiplier * Time.fixedDeltaTime;
-
+                if (isWallSliding || inCoyoteBuffer)
+                {
+                    gravityMultiplier = moveStats.wallSlideGravityMultiplier;
+                    verticalVelocity = moveStats.gravity * gravityMultiplier * Time.fixedDeltaTime;
+                }
+                else
+                {
+                    verticalVelocity += moveStats.gravity * gravityMultiplier * Time.fixedDeltaTime;
+                }
             }
         }
+        else if (inWind && windTargetVelocity > 0f)
+        {
+            //lets the wind lift the player off the ground
+            isJumping = true; //stops IsGrounded() from zeroing the velocity
+            verticalVelocity = Mathf.MoveTowards(verticalVelocity, windTargetVelocity, windAcceleration * Time.fixedDeltaTime);
+        }
+
+        inWind = false; 
 
         //resets isJumping when landed
         if (isGrounded && verticalVelocity <= 0f)
@@ -327,7 +362,6 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
         }
 
-        //clamp fall speed 
         verticalVelocity = Mathf.Clamp(verticalVelocity, -moveStats.maxFallSpeed, moveStats.maxFallSpeed);
     }
 
@@ -370,6 +404,18 @@ public class PlayerController : MonoBehaviour
         }
 
         moveVelocity.x = Mathf.Abs(moveStats.wallJumpDirection.x) * dirMultiplier;
+    }
+
+    #endregion
+
+    #region wind zone
+
+    public void ApplyWind(float targetVelocity, float acceleration)
+    {
+        Debug.Log("Applying wind");
+        inWind = true;
+        windTargetVelocity = targetVelocity;
+        windAcceleration = acceleration;
     }
 
     #endregion

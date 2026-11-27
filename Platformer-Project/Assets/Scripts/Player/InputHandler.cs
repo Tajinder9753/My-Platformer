@@ -6,6 +6,7 @@ public class InputHandler : MonoBehaviour, PlayerInput.IPlayerActions
     public Vector2 movement;
     public bool jumpWasPressed;
     public bool jumpIsHeld;
+    public bool interactWasPressed;
 
     private void Awake()
     {
@@ -38,5 +39,17 @@ public class InputHandler : MonoBehaviour, PlayerInput.IPlayerActions
     public void OnMovement(UnityEngine.InputSystem.InputAction.CallbackContext context)
     {
         movement = context.ReadValue<Vector2>();
+    }
+
+    public void OnInteract(UnityEngine.InputSystem.InputAction.CallbackContext context)
+    {
+        if (context.started)
+        {
+            interactWasPressed = true;
+        }
+        else if (context.canceled)
+        {
+            interactWasPressed = false;
+        }
     }
 }

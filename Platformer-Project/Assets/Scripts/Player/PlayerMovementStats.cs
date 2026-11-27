@@ -5,6 +5,7 @@ public class PlayerMovementStats : ScriptableObject
 {
     [Header("Layers")]
     public LayerMask groundLayer;
+    public LayerMask chestLayer;
 
     [Header("Movement Stats")]
     public float moveSpeed;
